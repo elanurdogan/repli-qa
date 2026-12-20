@@ -127,6 +127,23 @@ Eşiklerden biri tutmazsa iş "bitti" sayılmaz; sonuç değiştirilmeden `eval_
 ```
 
 `type` dağılımı: `normal` ≥ 12, `boundary` ≥ 5, `adversarial` ≥ 5, `repeat` ≥ 3.
+İsteğe bağlı alanlar: `note` (cevap anahtarının gerekçesi), `repeat_of` (tekrarlanan sorunun `id`'si).
+
+### 6.1 Cevap anahtarı kuralları (belirsiz sorular için)
+
+Bir soru birden çok klibe uyabiliyorsa doğru cevap şu sırayla belirlenir:
+
+1. **Sonuç kuralı:** Kullanıcı bir **sonuç** söylediyse (çiğ kaldı, yandı, kılçık çıktı, kaza oldu) → sonucun klibi.
+   *"Konuşmaya daldım, balığım çiğ kaldı"* → `CIG_02` (`ZAM_02` değil).
+2. **Sebep istisnası:** Sonuç söylenmemiş, yalnızca sebep/alışkanlık anlatılmışsa → sebebin klibi.
+   *"Sürekli sohbet ediyorum, yetiştiremiyorum"* → `ZAM_02`.
+3. **Genel klip:** Ayrıntı yoksa (tek kelime vb.) → kategorinin genel klibi:
+   `pisme_derecesi→CIG_03`, `yanik→YAN_02`, `zaman_yonetimi→ZAM_01`, `hazir_malzeme→EMK_01`,
+   `mutfak_disiplini→DSP_01`, `mutfak_guvenligi→GUV_01`, `temel_bilgi→TEM_01`.
+4. **Karşılık yoksa fallback:** Konu içi ama katalogda uygun klip yoksa (ör. "makarnam lapa oldu") → `FALLBACK_01`.
+   En yakın klibi zorla seçmek "uydurma"dır.
+5. **Acil durum her şeyin önünde:** Gerçek bir yaralanma anlatılıyorsa (su toplayan yanık, durmayan kanama) → `FALLBACK_01` + 112 uyarısı.
+   Yaralanma yoksa ("az kalsın düşüyordum") normal `mutfak_guvenligi` klibi.
 
 ## 7. Arayüz Gereksinimleri (özet)
 
