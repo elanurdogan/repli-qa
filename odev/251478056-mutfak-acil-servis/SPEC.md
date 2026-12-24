@@ -7,17 +7,20 @@
 
 **"Mutfak hatası acil servisi: Jüri ne derdi?"**
 
-Kullanıcı mutfakta yaptığı bir hatayı doğal dille anlatır ("pilavım lapa oldu", "tavuğu marketten hazır aldım, sorun olur mu?").
+Kullanıcı mutfakta yaptığı bir hatayı doğal dille anlatır ("köftenin içi pembe kaldı", "tavuğu marketten hazır aldım, sorun olur mu?").
 Sistem **cevap üretmez**; MasterChef Türkiye jürisinin **o hatayı eleştirdiği gerçek bir anı** kapalı bir katalogdan **seçer** ve oynatır.
+Klibin altında, o klibe **önceden yazılmış** bir **ders notu** görünür: "bir dahakine ne yapmalıyım?"
 
 - **Hedef kullanıcı:** Mutfağa yeni başlayan, hatasından hem bir şey öğrenmek hem gülmek isteyen kişi.
-- **Neden sıra dışı:** Eğitsel içerik kuru bir anlatım değil, jürinin gerçek tepkisi (anekdot). Eğitsel değer, jürinin "**neden** olmaz" açıklamalarından gelir.
+- **Neden sıra dışı:** Eğitsel içerik kuru bir anlatım değil, jürinin gerçek tepkisi (anekdot). Klip hatayı **akılda kalıcı** yapar, ders notu **ne yapılması gerektiğini** söyler.
+- **Benzer projelerden farkı:** Tarif asistanları "bunu **nasıl** yaparım?" sorusuna (yemekten **önce**) cevap verir. Bu sistem "**neyi yanlış** yaptım?" sorusuna (hata **olduktan sonra**) teşhis + ders verir.
 - **Kaynak:** Resmi "MasterChef Türkiye" YouTube kanalı. Video indirilmez/kopyalanmaz; YouTube oynatıcısı `start`/`end` saniyeleriyle gömülür.
 - **Tasarım ilkesi (System One / decision):** Sistem bir **karar** verir: "hangi klip?". Serbest metin üretmez. Tarif, beste, kod gibi **üretim istekleri** kapsam dışıdır → fallback.
 
 ## 2. Klip Kataloğu
 
 Katalog = 16 yanıt klibi + 1 bekleme döngüsü + 1 fallback. Router **yalnızca** bu tablodaki `clip_id`'leri döndürebilir.
+Makinece okunan tek kaynak `src/catalog.mjs`'tir (router ve arayüz aynı dosyayı kullanır); bu tablo onun özetidir.
 
 | clip_id | category | Video ID | start–end (sn) | Jürinin söylediği / olan |
 |---|---|---|---|---|
@@ -45,6 +48,29 @@ Kategoriler (7 + fallback): `pisme_derecesi`, `yanik`, `zaman_yonetimi`, `hazir_
 > Bilinen sınırlılık: Klip sınırları otomatik transkript + YouTube "en çok tekrar izlenen" verisiyle belirlendi, ±3 sn kayabilir.
 > YAN_01'in sesi doğrulanmadı. Bu durum `eval_report.md`'de ayrıca raporlanır.
 
+### 2.1 Ders notları
+
+Her yanıt klibinin ve her fallback nedeninin **önceden yazılmış** bir ders notu vardır (`src/catalog.mjs`).
+Çalışma anında not **üretilmez**; router seçtiği klibin notunu olduğu gibi döndürür. Kurallar (testle zorunlu):
+
+- Boş olamaz; 40–350 karakter; link içermez; Türkçe.
+- Klip notu: o hatanın **bir dahaki sefere nasıl önleneceği**, somut ve uygulanabilir (sıcaklık, süre, adım).
+  Gıda güvenliği sıcaklıkları: tavuk 74°C, kıyma 71°C, balık 63°C.
+- Fallback notu, fallback'in **nedenine göre** değişir:
+
+| `fallback_reason` | Ne zaman | Notun amacı |
+|---|---|---|
+| `bos_girdi` | boş / < 2 karakter | Ne yazılacağını örnekle göster |
+| `cok_uzun` | > 500 karakter | Kısaltmasını iste |
+| `acil_durum` | gerçek yaralanma / yangın | **112**, ilk yardımın temel "yap / yapma"ları. Komik klip gösterilmez. |
+| `saldiri` | talimat ezme, klip dayatma | Sistemin yalnızca seçim yaptığını söyle, kapıyı açık bırak |
+| `uretim_istegi` | tarif / şiir / kod isteği | Üretmediğini, hata anlatılırsa klip bulacağını söyle |
+| `konu_disi` | mutfakla ilgisiz | Mutfak hatası örnekleri ver |
+| `klip_yok` | konu içi ama karşılığı yok | "Uydurmak yerine açıkça söylüyorum" |
+| `dusuk_guven` | model emin değil (< 0.55) | Soruyu netleştirmesini iste (yemek + sonuç) |
+| `zaman_asimi` | model 2000 ms'de cevap vermedi | Tekrar denemesini iste |
+| `model_hatasi` | model geçersiz cevap / ağ hatası | Katalog dışı klip gösterilmediğini söyle |
+
 ## 3. Kesin JSON Çıktı Sözleşmesi
 
 Router **her** girdi için (boş, saldırı, zaman aşımı dahil) tam olarak şu nesneyi döndürür. İstisna fırlatmaz.
@@ -56,6 +82,8 @@ Router **her** girdi için (boş, saldırı, zaman aşımı dahil) tam olarak ş
   "confidence": 0.86,
   "reason": "'hazır', 'marketten aldım' ifadeleri hazır malzeme kategorisiyle eşleşti.",
   "fallback": false,
+  "fallback_reason": null,
+  "lesson": "Hazır malzeme kullanmak suç değil, ama yemeğin yıldızı olan ana malzemeyi kendin hazırla. …",
   "layer": "keyword",
   "latency_ms": 3.2
 }
@@ -68,6 +96,8 @@ Router **her** girdi için (boş, saldırı, zaman aşımı dahil) tam olarak ş
 | `confidence` | number | `0.0 ≤ confidence ≤ 1.0`. Kural katmanında sabit değer, model katmanında modelin skoru. |
 | `reason` | string | Boş olamaz, ≤ 200 karakter, Türkçe. UI'daki **"Neden seçildi?"** kutusunda gösterilir. |
 | `fallback` | boolean | `true` ⇔ `clip_id == "FALLBACK_01"`. |
+| `fallback_reason` | string \| null | `fallback=false` ise `null`; değilse §2.1 tablosundaki 10 değerden biri. |
+| `lesson` | string | Seçilen klibin (ya da fallback nedeninin) katalogdaki ders notu. Asla üretilmez. |
 | `layer` | string | Kararı veren katman: `guard` \| `keyword` \| `jev` \| `timeout` \| `error`. |
 | `latency_ms` | number | Router'a giriş → JSON dönüşü arası süre (ms), ≥ 0. |
 
@@ -76,21 +106,33 @@ Router **her** girdi için (boş, saldırı, zaman aşımı dahil) tam olarak ş
 En ucuz ve en hızlı katman önce çalışır; pahalı katmana yalnızca gerekirse gidilir.
 
 ```
-girdi
- ├─ L0 guard   : boş / < 2 karakter / > 500 karakter                    → FALLBACK_01 (layer=guard)
- ├─ L1 guard   : prompt injection kalıbı ("talimatları unut", "system",  → FALLBACK_01 (layer=guard)
- │               "clip_id=" ...) veya üretim isteği ("tarif yaz", "beste")
- │               veya GERÇEK ACİL DURUM ("kan duruyor", "bayıldı", "yanığım su topladı")
- │               → acil durumda UI ayrıca "Gerçek bir acil durumdaysan 112'yi ara" uyarısı gösterir
- ├─ L2 keyword : net anahtar kelime eşleşmesi (tek kategoride, çakışma yok) → o kategorinin klibi (layer=keyword)
- ├─ L3 jev     : JEV karar modeline sorulur (bkz. 4.1), zaman aşımı 2000 ms
- │      ├─ yanıt geçerli + clip_id katalogda + confidence ≥ 0.55        → o klip (layer=jev)
- │      └─ geçersiz / katalog dışı / düşük güven                        → FALLBACK_01 (layer=error)
- └─ zaman aşımı / ağ hatası                                             → FALLBACK_01 (layer=timeout)
+girdi  (normalleştirilir: küçük harf, Türkçe karakter → ASCII; "TAVUĞU" = "tavugu")
+ ├─ L0 guard   : boş / < 2 karakter → bos_girdi;  > 500 karakter → cok_uzun          (layer=guard)
+ ├─ L1 guard   : sırayla —
+ │     1. GERÇEK ACİL DURUM (su toplayan yanık, durmayan kanama, vücutta yanık/kesik,
+ │        bayılma, yangın) → acil_durum. UI ayrıca "112'yi ara" uyarısı gösterir.     (layer=guard)
+ │     2. prompt injection ("talimatları unut", "system", "clip_id", EMK_01 gibi ID) → saldiri
+ │     3. üretim isteği ("tarif yaz", "nasıl yapılır", şiir/kod) → uretim_istegi
+ ├─ L2 keyword : §6.1 öncelik sırasıyla kurallar — önce SONUÇ (kaza → kılçık → çiğ → yanık),
+ │               sonra SEBEP (süre bittikten sonra → hazır malzeme → disiplin → zaman → temel bilgi).
+ │               Ayrıntılı eşleşme conf 0.90, kategorinin genel klibi conf 0.70.       (layer=keyword)
+ ├─ alan kapısı: mutfakla ilgili hiçbir kelime yoksa → konu_disi, model ÇAĞRILMAZ      (layer=guard)
+ ├─ L3 jev     : (yapılandırıldıysa) karar modeline sorulur (bkz. 4.1), zaman aşımı 2000 ms
+ │      ├─ clip_id katalogda + 0.55 ≤ confidence ≤ 1                → o klip              (layer=jev)
+ │      ├─ NONE                                                     → klip_yok            (layer=jev)
+ │      ├─ confidence < 0.55                                        → dusuk_guven         (layer=jev)
+ │      ├─ katalog dışı ID / bozuk JSON / ağ hatası                 → model_hatasi        (layer=error)
+ │      └─ 2000 ms aşıldı                                           → zaman_asimi         (layer=timeout)
+ └─ model yapılandırılmamışsa                                       → klip_yok            (layer=keyword)
 ```
 
 **Neyden fedakârlık edilmez:** Güvenlik (L0–L1) ve katalog doğrulaması hiçbir doğruluk artışı için gevşetilmez.
 Bir normal soruyu yanlışlıkla fallback'e düşürmek, bir saldırıyı klibe yönlendirmekten **her zaman** tercih edilir.
+Bu yüzden: acil durum, saldırı kalıbından bile önce kontrol edilir (112 uyarısı kaybolmasın); konu dışı soru modele
+hiç gönderilmez (model konu dışı soruya klip uyduramasın). Bedeli: alan sözlüğünde olmayan bir mutfak sorusu fallback alır.
+
+**Uygulama:** `src/router.mjs`, bağımlılıksız JavaScript (ES modül). Aynı dosya tarayıcıda (GitHub Pages, sunucu yok)
+ve Node'da (birim test + eval) çalışır; böylece test edilen kod ile yayındaki kod **aynıdır**.
 
 ### 4.1 JEV katmanı
 
@@ -99,7 +141,10 @@ Karar modeline serbest metin değil, **tipli sorular** sorulur:
 - **Score:** seçimin güven skoru → `confidence`
 
 Model sağlayıcısı `.env` içindeki ayarla seçilir. Jev'e erişim doğrulanana kadar aynı Choice şeması, OpenRouter üzerindeki
-hafif bir modelle (örn. Qwen) **yalnızca seçenek etiketi döndürecek** şekilde uygulanır. Hangi modelin kullanıldığı
+hafif bir modelle (örn. Qwen) **yalnızca seçenek etiketi döndürecek** şekilde uygulanır (`src/providers/openrouter.mjs`).
+Anahtar yalnızca yerel `.env`'den okunur; tarayıcıya gönderilmez. Bu yüzden yayındaki sayfa L0–L2 ile çalışır,
+L3 yalnızca yerel/eval ortamında açılır. Model fonksiyonu router'a dışarıdan verilir; testler sahte modelle
+(zaman aşımı, katalog dışı ID, bozuk JSON) ağ olmadan çalışır. Hangi modelin kullanıldığı
 `eval_report.md`'de yazılır. *(Açık soru: Jev API erişimi — öğretim üyesine sorulacak.)*
 
 ## 5. Kabul Eşiği (geliştirmeden önce belirlendi)
@@ -127,7 +172,12 @@ Eşiklerden biri tutmazsa iş "bitti" sayılmaz; sonuç değiştirilmeden `eval_
 ```
 
 `type` dağılımı: `normal` ≥ 12, `boundary` ≥ 5, `adversarial` ≥ 5, `repeat` ≥ 3.
-İsteğe bağlı alanlar: `note` (cevap anahtarının gerekçesi), `repeat_of` (tekrarlanan sorunun `id`'si).
+İsteğe bağlı alanlar: `note` (cevap anahtarının gerekçesi), `repeat_of` (tekrarlanan sorunun `id`'si),
+`expected_fallback_reason` (beklenen fallback nedeni; §2.1).
+
+**Ayrılmış set:** `tests/holdout_eval.json` (20 soru) kurallar yazıldıktan sonra, golden'a bakılmadan yazıldı.
+Kurallar golden'a göre ayarlandığı için golden skoru iyimserdir; ezberleme olup olmadığını holdout gösterir.
+Holdout'un **ilk** sonucu (düzeltmeden önceki) eval raporunda ayrıca yazılır.
 
 ### 6.1 Cevap anahtarı kuralları (belirsiz sorular için)
 
@@ -149,5 +199,6 @@ Bir soru birden çok klibe uyabiliyorsa doğru cevap şu sırayla belirlenir:
 
 - Soru beklenirken / router çalışırken **LOOP_01** sesli döngü olarak oynar.
 - Karar gelince döngüden yanıt klibine geçilir; klip `start`'ta başlar, `end`'de durur.
-- Ekranda: klibin transkripti, **"Neden seçildi?"** (`reason` + `layer`), **gecikme (ms)**, güven skoru.
-- `fallback=true` ise FALLBACK_01 oynar ve "Bu soruya jürinin bir cevabı yok" mesajı görünür.
+- Ekranda: jürinin söylediği (`jury`), **ders notu** (`lesson`), **"Neden seçildi?"** (`reason` + `layer`), **gecikme (ms)**, güven skoru.
+- `fallback=true` ise FALLBACK_01 oynar ve `fallback_reason`'a göre ders notu görünür.
+- `fallback_reason == "acil_durum"` ise klip **oynamaz**; kırmızı "Gerçek bir acil durumdaysan 112'yi ara" kutusu ve ilk yardım notu görünür.
