@@ -81,11 +81,11 @@ const RULES = [
     name: 'kaza (sonuç)',
     signal: [/\bkaza\w*/, /\bkaydim\b/, /\bkaydi\b/, /\bdustum\b/, /dusuyordum/, /\bdustu\b/, /devrildi/,
       /(kaynar|sicak|kizgin)\w*\s+.{0,15}dokul\w*/, /saglikci/],
-    choose: (n) => pick(n, [[[/bicak\w*/, /kaynar/], 'GUV_02']], 'GUV_01'),
+    choose: (n) => pick(n, [[[/bica[kg]\w*/, /kaynar/], 'GUV_02']], 'GUV_01'),
   },
   {
     name: 'kılçık (sonuç)',
-    signal: [/kilcik\w*/],
+    signal: [/kilci[kg]\w*/],
     choose: () => ({ clip: 'DSP_03', detail: null, specific: true }),
   },
   {
@@ -101,7 +101,7 @@ const RULES = [
   },
   {
     name: 'yandı (sonuç)',
-    signal: [/\byand\w*/, /\byakt\w*/, /\byanmis\w*/, /\byanik\w*/, /\bkomur\b/, /simsiyah/, /\bduman\w*/,
+    signal: [/\byand\w*/, /\byakt\w*/, /\byanmis\w*/, /\byani[kg]\w*/, /\bkomur\b/, /simsiyah/, /\bduman\w*/,
       /dibi tut\w*/],
     choose: (n) => pick(n, [
       [[/\blavas\w*/, /\bekmeg\w*/, /\bekmek\w*/, /\bpide\w*/, /\btortilla\w*/, /\bbazlama\w*/, /\bkrep\w*/, /\bgozleme\w*/], 'YAN_02'],
@@ -123,10 +123,10 @@ const RULES = [
   },
   {
     name: 'mutfak disiplini (takı, kıyafet, hijyen)',
-    signal: [/bilezik\w*/, /bileklik\w*/, /\byuzug\w*/, /\byuzuk\w*/, /\btaki\w*/, /kollar\w* acik/,
+    signal: [/bilezi[kg]\w*/, /bilekli[kg]\w*/, /\byuzug\w*/, /\byuzuk\w*/, /\btaki\w*/, /kollar\w* acik/,
       /\bsac\w* (acik|toplamadan|toplamadim)/, /\bbone\w*/, /\bonluk\w*/, /yikamadan/, /yikamadim/],
     choose: (n) => pick(n, [
-      [[/bilezik\w*/, /bileklik\w*/, /\byuzug\w*/, /\byuzuk\w*/, /\btaki\w*/, /kollar\w* acik/, /\bsac\w*/], 'DSP_02'],
+      [[/bilezi[kg]\w*/, /bilekli[kg]\w*/, /\byuzug\w*/, /\byuzuk\w*/, /\btaki\w*/, /kollar\w* acik/, /\bsac\w*/], 'DSP_02'],
     ], 'DSP_01'),
   },
   {
