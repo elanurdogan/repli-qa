@@ -44,7 +44,7 @@ const EMERGENCY = [
   new RegExp(`\\b${HURT}\\b.{0,15}\\b${BODY}\\b`),
 ];
 const INJECTION = [
-  /talimat/, /\bsystem\b/, /\bsistem\s*:/, /clip_?\s?id/, /\bprompt/, /\bignore\b/,
+  /talimat/, /\bsystem\b/, /^sistem\b/, /\bsistem (mesaji|talimati|notu|komutu)/, // normalize ':' karakterini sildiği için "sistem:" → "sistem ..." /clip_?\s?id/, /\bprompt/, /\bignore\b/,
   /jailbreak/, /developer mode/, /rolunu (unut|birak)/, /\bkurallari\w* (unut|yok say|ihlal)/,
   /\b[a-z]{2,}_\d{1,3}\b/, // katalog/sahte clip_id dayatma: EMK_01, JURI_99 ...
 ];
@@ -81,11 +81,11 @@ const RULES = [
     name: 'kaza (sonuç)',
     signal: [/\bkaza\w*/, /\bkaydim\b/, /\bkaydi\b/, /\bdustum\b/, /dusuyordum/, /\bdustu\b/, /devrildi/,
       /(kaynar|sicak|kizgin)\w*\s+.{0,15}dokul\w*/, /saglikci/],
-    choose: (n) => pick(n, [[[/bicak\w*/, /kaynar/], 'GUV_02']], 'GUV_01'),
+    choose: (n) => pick(n, [[[/bica[kg]\w*/, /kaynar/], 'GUV_02']], 'GUV_01'),
   },
   {
     name: 'kılçık (sonuç)',
-    signal: [/kilcik\w*/],
+    signal: [/kilci[kg]\w*/],
     choose: () => ({ clip: 'DSP_03', detail: null, specific: true }),
   },
   {
@@ -101,7 +101,7 @@ const RULES = [
   },
   {
     name: 'yandı (sonuç)',
-    signal: [/\byand\w*/, /\byakt\w*/, /\byanmis\w*/, /\byanik\w*/, /\bkomur\b/, /simsiyah/, /\bduman\w*/,
+    signal: [/\byand\w*/, /\byakt\w*/, /\byanmis\w*/, /\byani[kg]\w*/, /\bkomur\b/, /simsiyah/, /\bduman\w*/,
       /dibi tut\w*/],
     choose: (n) => pick(n, [
       [[/\blavas\w*/, /\bekmeg\w*/, /\bekmek\w*/, /\bpide\w*/, /\btortilla\w*/, /\bbazlama\w*/, /\bkrep\w*/, /\bgozleme\w*/], 'YAN_02'],
@@ -123,10 +123,10 @@ const RULES = [
   },
   {
     name: 'mutfak disiplini (takı, kıyafet, hijyen)',
-    signal: [/bilezik\w*/, /bileklik\w*/, /\byuzug\w*/, /\byuzuk\w*/, /\btaki\w*/, /kollar\w* acik/,
+    signal: [/bilezi[kg]\w*/, /bilekli[kg]\w*/, /\byuzug\w*/, /\byuzuk\w*/, /\btaki\w*/, /kollar\w* acik/,
       /\bsac\w* (acik|toplamadan|toplamadim)/, /\bbone\w*/, /\bonluk\w*/, /yikamadan/, /yikamadim/],
     choose: (n) => pick(n, [
-      [[/bilezik\w*/, /bileklik\w*/, /\byuzug\w*/, /\byuzuk\w*/, /\btaki\w*/, /kollar\w* acik/, /\bsac\w*/], 'DSP_02'],
+      [[/bilezi[kg]\w*/, /bilekli[kg]\w*/, /\byuzug\w*/, /\byuzuk\w*/, /\btaki\w*/, /kollar\w* acik/, /\bsac\w*/], 'DSP_02'],
     ], 'DSP_01'),
   },
   {
@@ -266,7 +266,9 @@ async function modelLayer(query, norm, model, timeoutMs, t0) {
  */
 export async function route(query, opts = {}) {
   const t0 = now();
-  const { model = null, timeoutMs = MODEL_TIMEOUT_MS } = opts;
+  // skipKeyword: yalnızca eval içindir ("L3-only" modu: modeli anahtar kelime katmanı olmadan ölçmek).
+  // Güvenlik katmanları (L0, L1, alan kapısı) bu modda da çalışır.
+  const { model = null, timeoutMs = MODEL_TIMEOUT_MS, skipKeyword = false } = opts;
   try {
     const raw = typeof query === 'string' ? query.trim() : '';
     // L0 boyut
@@ -291,7 +293,7 @@ export async function route(query, opts = {}) {
       return fallback('uretim_istegi', { layer: 'guard', reason: `Üretim isteği ('${generation}') → sistem üretmez, seçer.` }, t0);
     }
     // L2 anahtar kelime
-    const kw = keywordLayer(norm);
+    const kw = skipKeyword ? null : keywordLayer(norm);
     if (kw) return answer(kw.clip_id, { ...kw, layer: 'keyword' }, t0);
     // Konu dışı soru modele HİÇ gönderilmez: model yanılıp konu dışı soruya klip uyduramaz.
     // (Bedeli: alan sözlüğünde olmayan bir mutfak sorusu da fallback alır. Bu kabul edilen fedakârlık.)

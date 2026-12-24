@@ -14,7 +14,10 @@ Klibin altında, o klibe **önceden yazılmış** bir **ders notu** görünür: 
 - **Hedef kullanıcı:** Mutfağa yeni başlayan, hatasından hem bir şey öğrenmek hem gülmek isteyen kişi.
 - **Neden sıra dışı:** Eğitsel içerik kuru bir anlatım değil, jürinin gerçek tepkisi (anekdot). Klip hatayı **akılda kalıcı** yapar, ders notu **ne yapılması gerektiğini** söyler.
 - **Benzer projelerden farkı:** Tarif asistanları "bunu **nasıl** yaparım?" sorusuna (yemekten **önce**) cevap verir. Bu sistem "**neyi yanlış** yaptım?" sorusuna (hata **olduktan sonra**) teşhis + ders verir.
-- **Kaynak:** Resmi "MasterChef Türkiye" YouTube kanalı. Video indirilmez/kopyalanmaz; YouTube oynatıcısı `start`/`end` saniyeleriyle gömülür.
+- **Kaynak:** Resmi "MasterChef Türkiye" YouTube kanalı. Kanal başka sitelerde oynatmayı (embed) kapattığı için (11 videonun 11'inde
+  doğrulandı: "Playback on other websites has been disabled by the video owner"), klipler kaynak aralıklarından kesilmiş
+  **kısa MP4 alıntılardır** (`klipler/`, 360p, toplam ~15 MB). Ders örneği `examples/akademi-lab` ile aynı yaklaşım.
+  Eğitim amaçlı kısa alıntıdır; telif hakları sahiplerine aittir. Her klibin kaynak videosu ve saniye aralığı aşağıda.
 - **Tasarım ilkesi (System One / decision):** Sistem bir **karar** verir: "hangi klip?". Serbest metin üretmez. Tarif, beste, kod gibi **üretim istekleri** kapsam dışıdır → fallback.
 
 ## 2. Klip Kataloğu
@@ -22,31 +25,33 @@ Klibin altında, o klibe **önceden yazılmış** bir **ders notu** görünür: 
 Katalog = 16 yanıt klibi + 1 bekleme döngüsü + 1 fallback. Router **yalnızca** bu tablodaki `clip_id`'leri döndürebilir.
 Makinece okunan tek kaynak `src/catalog.mjs`'tir (router ve arayüz aynı dosyayı kullanır); bu tablo onun özetidir.
 
-| clip_id | category | Video ID | start–end (sn) | Jürinin söylediği / olan |
+| clip_id | category | Kaynak video | aralık (sn) | Klipte olan (transkriptten) |
 |---|---|---|---|---|
-| CIG_01 | pisme_derecesi | hjo8N7BCG94 | 599–620 | Deniz tarağı çiğ yenmez, dışta çıtırlık beklenir |
-| CIG_02 | pisme_derecesi | ThA4rX_qOcI | 536–550 | Üç kez uyarıldı; balık çiğ kaldı |
-| CIG_03 | pisme_derecesi | VVQFBDweoNw | 159–205 | Çiğ kalmış kıyma |
-| CIG_04 | pisme_derecesi | iUZBQLIVwQc | 302–342 | Fırınlanmayan yufka çiğdir; neden kurutulur |
-| YAN_01 | yanik | RP1NJ6HesNU | 490–520 | Konuşurken yemeği unutan yarışmacının paniği |
-| YAN_02 | yanik | iPtUpFfC8ao | 140–152 | "Ana lavaşım yanmış" |
-| ZAM_01 | zaman_yonetimi | qmG03rtFtlc | 293–322 | Ağır başladı; 3 saatlik sosu tabağa koyamadı |
-| ZAM_02 | zaman_yonetimi | ThA4rX_qOcI | 170–185 | "Sohbete gelmiş, bu yemeği yetiştiremez" |
-| EMK_01 | hazir_malzeme | iUZBQLIVwQc | 102–145 | "Pişmiş tavuk geldi!" — hazır tavuk ve yufka |
-| EMK_02 | hazir_malzeme | iUZBQLIVwQc | 390–425 | Şef emeksiz yemeği tatmayı reddediyor |
-| DSP_01 | mutfak_disiplini | a8oEFmXZO5I | 340–395 | Süre bittikten sonra tabağa tuz; tadım yok |
-| DSP_02 | mutfak_disiplini | RzRZeB-0Lj8 | 421–445 | Bileklikle, kollar açıkta yemek yapılmaz |
-| DSP_03 | mutfak_disiplini | rQ-P1NYO1Zg | 368–400 | Somonda kılçık: malzeme temizlenmemiş |
-| GUV_01 | mutfak_guvenligi | upUTtj9cAp0 | 85–125 | Mutfak kazası: "sağlıkçı koş" |
-| GUV_02 | mutfak_guvenligi | upUTtj9cAp0 | 317–340 | Elde bıçakla kaynar suya düşme |
-| TEM_01 | temel_bilgi | iPtUpFfC8ao | 282–312 | "Kıymanın yağını, yoğurdun kıvamını bileceksin" |
-| LOOP_01 | _bekleme_ | qmG03rtFtlc | 280–292 | Geri sayım; sistem düşünürken döner |
-| FALLBACK_01 | fallback | RzRZeB-0Lj8 | 447–452 | "Bu ne abi?" — konu dışı / güvensiz / emin değilim |
+| CIG_01 | pisme_derecesi | hjo8N7BCG94 | 599–618 | "Deniz tarağını çiğ yemeyiz biz… Biz bir çıtırlık isteriz." |
+| CIG_02 | pisme_derecesi | ThA4rX_qOcI | 532–550 | "Üç sefer uyardık yetişmeyecek diye… Maalesef balığın çiğ." |
+| CIG_03 | pisme_derecesi | VVQFBDweoNw | 156–206 | "Baksana, kıyma duruyor… Yersem zehirlenirim. Tadamayacağım." |
+| CIG_04 | pisme_derecesi | iUZBQLIVwQc | 302–344 | "Sen fırınlamayınca yufka çiğdir." (neden kurutulduğunu anlatıyor) |
+| YAN_01 | yanik | RP1NJ6HesNU | 500–525 | Sohbete dalan yarışmacı: "Köfteyi unuttum!… Ne yapacağız?" |
+| YAN_02 | yanik | iPtUpFfC8ao | 139–181 | "Lavaşım yanmış!… Hamur çöpe gitti." |
+| ZAM_01 | zaman_yonetimi | qmG03rtFtlc | 289–316 | "Kaç dakikadır zamanın bitti diyoruz… O kadar ağır başladın ki." |
+| ZAM_02 | zaman_yonetimi | ThA4rX_qOcI | 169–183 | "Bu yemeği yetiştiremez. Buraya sohbete gelmiş." |
+| EMK_01 | hazir_malzeme | iUZBQLIVwQc | 102–144 | "Yufkan da hazır mı?… Pişmiş tavuk geldi!" |
+| EMK_02 | hazir_malzeme | iUZBQLIVwQc | 389–426 | Şef protesto: "8 yıldır… emeksiz bir şey yapsın" — tatmayı reddediyor |
+| DSP_01 | mutfak_disiplini | a8oEFmXZO5I | 337–399 | "Süre bittikten sonra o tabak bizim. Tabağa dokunamazsınız, tuz bile." |
+| DSP_02 | mutfak_disiplini | RzRZeB-0Lj8 | 417–444 | "Burada bileklikle yemek yaptırmıyoruz… O bilekliği çıkar." |
+| DSP_03 | mutfak_disiplini | rQ-P1NYO1Zg | 375–400 | "Bir de kılçık çıkarsa?… Ben baktım ama gözüm görmüyor." |
+| GUV_01 | mutfak_guvenligi | upUTtj9cAp0 | 85–125 | Kaza anı: "Eyvah! Dur dur… Sağlıkçı, koş!" |
+| GUV_02 | mutfak_guvenligi | upUTtj9cAp0 | 317–340 | "Yer ıslandı, elimde şef bıçağı vardı… kaynar suyun içine düştüm." |
+| TEM_01 | temel_bilgi | iPtUpFfC8ao | 288–313 | "Kıyma ne kadar yağlı? Bileceksin. Yoğurdun kıvamı? Bileceksin. Burası anaokulu mu?" |
+| LOOP_01 | _bekleme_ | qmG03rtFtlc | 276–287 | Son saniyeler geri sayımı "6… 5… 4… 3… 2… 1" |
+| FALLBACK_01 | fallback | RzRZeB-0Lj8 | 447–452 | Şef: "…Bu ne abi?" |
 
 Kategoriler (7 + fallback): `pisme_derecesi`, `yanik`, `zaman_yonetimi`, `hazir_malzeme`, `mutfak_disiplini`, `mutfak_guvenligi`, `temel_bilgi`, `fallback`.
 
-> Bilinen sınırlılık: Klip sınırları otomatik transkript + YouTube "en çok tekrar izlenen" verisiyle belirlendi, ±3 sn kayabilir.
-> YAN_01'in sesi doğrulanmadı. Bu durum `eval_report.md`'de ayrıca raporlanır.
+> Sınırların belirlenmesi: YouTube otomatik transkripti + "en çok tekrar izlenen" verisiyle aday aralıklar seçildi; kesilen
+> klipler **Whisper (small)** ile yeniden yazıya döküldü ve 18 klibin 15'inin sınırı transkripte göre düzeltildi (çoğu cümle ortasında başlıyor ya da bitiyordu)
+> (ör. YAN_01'in ilk aralığı yanlış ana denk geliyordu → "Köfteyi unuttum" anına taşındı). Transkriptler elle düzeltildi;
+> küçük ses tanıma hataları kalmış olabilir.
 
 ### 2.1 Ders notları
 
@@ -175,6 +180,9 @@ Eşiklerden biri tutmazsa iş "bitti" sayılmaz; sonuç değiştirilmeden `eval_
 İsteğe bağlı alanlar: `note` (cevap anahtarının gerekçesi), `repeat_of` (tekrarlanan sorunun `id`'si),
 `expected_fallback_reason` (beklenen fallback nedeni; §2.1).
 
+**Stres seti:** `tests/stress_eval.json` (30 soru) başka bir model (Claude Sonnet) tarafından, kurallar gösterilmeden yazıldı;
+cevap anahtarı çalıştırmadan **önce** §6.1'e göre verildi; ilk koşudan sonra kural düzeltmesi **yapılmadı**.
+
 **Ayrılmış set:** `tests/holdout_eval.json` (20 soru) kurallar yazıldıktan sonra, golden'a bakılmadan yazıldı.
 Kurallar golden'a göre ayarlandığı için golden skoru iyimserdir; ezberleme olup olmadığını holdout gösterir.
 Holdout'un **ilk** sonucu (düzeltmeden önceki) eval raporunda ayrıca yazılır.
@@ -197,8 +205,11 @@ Bir soru birden çok klibe uyabiliyorsa doğru cevap şu sırayla belirlenir:
 
 ## 7. Arayüz Gereksinimleri (özet)
 
-- Soru beklenirken / router çalışırken **LOOP_01** sesli döngü olarak oynar.
-- Karar gelince döngüden yanıt klibine geçilir; klip `start`'ta başlar, `end`'de durur.
+- Sayfa açılınca **LOOP_01** sessiz döngüde oynar; kullanıcı yazarken de döner. İlk soruyla (kullanıcı hareketi) ses açılır.
+- Soru gelince döngü "Jüri düşünüyor…" etiketiyle sürer; yanıt klibi arka planda yüklenir, hazır olunca 0,35 sn'lik
+  geçişle (iki `<video>` üst üste) yanıt klibine geçilir. Döngü en az 1,5 sn oynar (UX tercihi); router gecikmesi ve
+  klibin açılma süresi ayrı ayrı gösterilir. Klip bitince döngüye geri dönülür.
+- Transkript satırları video zamanıyla eşzamanlı vurgulanır.
 - Ekranda: jürinin söylediği (`jury`), **ders notu** (`lesson`), **"Neden seçildi?"** (`reason` + `layer`), **gecikme (ms)**, güven skoru.
 - `fallback=true` ise FALLBACK_01 oynar ve `fallback_reason`'a göre ders notu görünür.
 - `fallback_reason == "acil_durum"` ise klip **oynamaz**; kırmızı "Gerçek bir acil durumdaysan 112'yi ara" kutusu ve ilk yardım notu görünür.
